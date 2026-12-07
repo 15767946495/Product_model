@@ -1,10 +1,10 @@
-# 面向小样本县级面板的面板感知融合网络及美国玉米产区单产预测研究
+# 面向小样本县级面板的 PAF-Net 单产预测模型研究
 
 ## 摘要
 
 县级作物单产预测是农业风险管理、粮食供需研判和农业保险定价的重要基础。玉米单产同时受到土壤等静态条件、逐日气象和冠层状态的影响，这些因素具有时间累积性和县内空间异质性。本文以CropNet多模态数据为基础[1]，研究美国29个州741个县2017—2022年的平衡面板（4446个县年观测），协变量包括约9 km × 9 km网格上的逐日气象、4—9月六期Sentinel-2 RGB影像和七维县级土壤属性。
 
-县级单产预测这一任务本身有两个难点。一是样本量小、县际差异占主导：741个县只有2017—2021五年的训练标签（3705个县年），县际稳定差异占据了对数单产方差的大部分，可用于学习的年际变化很有限。二是多源输入需要融合：逐日网格气象、月度卫星影像和静态土壤要进入同一个模型，而高容量的图像编码器在如此少的年度标签上难以端到端训练。现有的深度单产模型各有侧重，但没有一个针对上述两点设计：CNN-RNN与GNN-RNN一类方法先把县内网格平均为县级序列，UNet-ConvLSTM对网格等权汇总，PhenoYieldNet依赖大规模预训练与物候对齐，而且大多只报告单次运行的结果。我们注意到时间融合变换器（Temporal Fusion Transformer，TFT）以静态协变量编码、变量选择网络、门控残差网络和可解释的时间注意力为核心组件，能同时处理静态与动态协变量、在较多候选变量中自适应选择并刻画生长季内的时间依赖，这些正是本文所需的构件。但TFT面向单条多变量序列的多步预测，把这几个构件直接套用到网格级多模态面板数据上，并不能自动满足这两点要求。
+县级单产预测这一任务本身有两个难点。一是样本量小、县际差异占主导：面板共有4446个县年观测，但每个县只有6个年度标签，县际稳定差异占据了对数单产方差的大部分，可用于学习的年际变化很有限。二是多源输入需要融合：逐日网格气象、月度卫星影像和静态土壤要进入同一个模型，而高容量的图像编码器在如此少的年度标签上难以端到端训练。现有的深度单产模型各有侧重，但没有一个针对上述两点设计：CNN-RNN与GNN-RNN一类方法先把县内网格平均为县级序列，UNet-ConvLSTM对网格等权汇总，PhenoYieldNet依赖大规模预训练与物候对齐，而且大多只报告单次运行的结果。我们注意到时间融合变换器（Temporal Fusion Transformer，TFT）以静态协变量编码、变量选择网络、门控残差网络和可解释的时间注意力为核心组件，能同时处理静态与动态协变量、在较多候选变量中自适应选择并刻画生长季内的时间依赖，这些正是本文所需的构件。但TFT面向单条多变量序列的多步预测，把这几个构件直接套用到网格级多模态面板数据上，并不能自动满足这两点要求。
 
 针对这两个难点，本文提出面板感知融合网络（Panel-Aware Fusion Network，PAF-Net）。模型取用时间融合变换器的静态协变量编码、变量选择网络、门控残差与因果时间注意力，在此基础上补充三处面板专用设计：变量选择作用于县内每个网格的每一天，县内空间注意力逐日把网格表示汇总为县序列，168个日步直接进入LSTM与因果时间注意力，月度遥感按最近可用月份前向对齐。第一，针对县际差异主导方差，气象、土壤与遥感输入都按训练年份的全局统计量标准化，保留县际水平差异，使网络能够从静态与动态输入中同时估计县的产量水平与年际变化。第二，针对图像编码器在少量年度标签上不可训练，以由RGB影像逐像素计算、并作全局标准化的可见光植被指数作为遥感输入，使遥感信息以低维、可训练的形式进入模型，同时保留县际与年际的绿度差异。
 
@@ -18,7 +18,7 @@
 
 County-level crop yield prediction supports agricultural risk management, food supply assessment, and crop insurance. Corn yield depends on static conditions such as soil, on daily weather, and on canopy state, with temporal accumulation and within-county spatial heterogeneity. Using the CropNet data [1], this thesis studies a balanced panel of 741 counties in 29 U.S. states from 2017 to 2022 (4,446 county-years), with daily gridded weather, six monthly Sentinel-2 RGB images from April to September, and seven county-level soil attributes.
 
-County-level yield prediction poses two difficulties of its own. First, the sample is small and between-county differences dominate: the 741 counties have only five labelled training years, 3,705 training county-years in all, and stable between-county differences account for most of the variance of log yield, so little year-to-year variation is left to learn. Second, the inputs are heterogeneous: daily gridded weather, monthly satellite imagery and static soil must enter one model, yet a high-capacity image encoder cannot be trained end-to-end on so few annual labels. Existing deep yield models each emphasise a different aspect of the task, but none is designed for these two difficulties: CNN-RNN and GNN-RNN based methods first average the grid cells within a county into a county series, UNet-ConvLSTM aggregates the grid cells with equal weights, PhenoYieldNet relies on large-scale pre-training and phenological alignment, and most report only single runs. The Temporal Fusion Transformer (TFT) combines static covariate encoders, variable selection networks, gated residual networks and interpretable temporal attention, so it can handle static and dynamic covariates together, select adaptively among many candidate variables, and capture within-season temporal dependence; these are exactly the components this task needs. TFT, however, is built for multi-horizon forecasting of a single multivariate series, and applying these components directly to grid-level multimodal panel data does not by itself meet these requirements.
+County-level yield prediction poses two difficulties of its own. First, the sample is small and between-county differences dominate: the panel has 4,446 labelled county-years, but each county contributes only six annual labels, and stable between-county differences account for most of the variance of log yield, so little year-to-year variation is left to learn. Second, the inputs are heterogeneous: daily gridded weather, monthly satellite imagery and static soil must enter one model, yet a high-capacity image encoder cannot be trained end-to-end on so few annual labels. Existing deep yield models each emphasise a different aspect of the task, but none is designed for these two difficulties: CNN-RNN and GNN-RNN based methods first average the grid cells within a county into a county series, UNet-ConvLSTM aggregates the grid cells with equal weights, PhenoYieldNet relies on large-scale pre-training and phenological alignment, and most report only single runs. The Temporal Fusion Transformer (TFT) combines static covariate encoders, variable selection networks, gated residual networks and interpretable temporal attention, so it can handle static and dynamic covariates together, select adaptively among many candidate variables, and capture within-season temporal dependence; these are exactly the components this task needs. TFT, however, is built for multi-horizon forecasting of a single multivariate series, and applying these components directly to grid-level multimodal panel data does not by itself meet these requirements.
 
 To address these two difficulties we propose the Panel-Aware Fusion Network (PAF-Net). The model reuses the TFT static covariate encoder, variable selection network, gated residual network and causal temporal attention, and adds three panel-specific designs: variable selection acts on every grid and day within a county, within-county spatial attention aggregates the grid representations into a county series day by day, and the 168 daily steps enter the LSTM and causal attention directly, with monthly remote sensing forward-aligned to the latest available month. First, against variance dominated by between-county differences, the model predicts the level of county log yield directly; weather, soil and remote-sensing inputs are standardised with global training-year statistics, so that between-county level differences are retained and the network can estimate both the county level and year-to-year variation from static and dynamic inputs. Second, against an image encoder that cannot be trained on so few annual labels, the model substitutes visible-band vegetation indices, computed pixel by pixel from the RGB images and globally standardised, so that remote sensing enters the model in a low-dimensional, trainable form that retains between-county and year-to-year greenness differences.
 
@@ -475,7 +475,7 @@ $$
 
 **气象。** 对每个动态变量 $k$，用训练年份全部县、全部月份与全部网格合并估计一对均值 $\widehat\mu_k$ 与标准差 $\widehat\sigma_k$，县内所有网格、所有日期共用这一对参数。这样既保留县际气候背景（例如南部县更暖、西部县更干），也保留同县不同年份之间的异常。2022年不参与均值和标准差估计，从而避免通过边际分布信息直接泄漏测试年份。
 
-**土壤。** 土壤是县级静态属性，同一县在全部训练年份与全部网格上取值相同。土壤同样使用训练年份的全局均值与标准差，继续提供县际土壤背景。土壤变量的独立空间信息只来自741个县，不能把重复后的3705条县年记录理解为3705个独立土壤样本。
+**土壤。** 土壤是县级静态属性，同一县在全部训练年份与全部网格上取值相同。土壤同样使用训练年份的全局均值与标准差，继续提供县际土壤背景。土壤变量的独立空间信息只来自741个县，不能把按县年重复后的记录理解为独立的土壤样本。
 
 **植被指数。** 对每个指数 $k$，用训练年份全部县、全部月份与全部网格合并估计一对均值与标准差：
 
@@ -515,11 +515,11 @@ $$
 
 # 第4章 面板感知融合网络（PAF-Net）
 
-县级单产面板有两个结构性特点：可用于有标签训练的样本只有3705个县年；对数单产的方差主要来自县与县之间，而不是同一年份内部的年际变动。本章据此提出面板感知融合网络（Panel-Aware Fusion Network，PAF-Net）。第4.1节说明从时间融合变换器（Temporal Fusion Transformer，TFT）取用了哪几类组件、又为县级面板补充了哪些设计；第4.2—4.8节定义模型的计算流程；第4.9—4.11节给出预测目标、训练协议与模型规模；第4.12节说明内部权重的解释边界，第4.13节为本章小结。
+县级单产面板有两个结构性特点：全部4446个县年都有标签，但每个县只有6个年度观测；对数单产的方差主要来自县与县之间，而不是同一年份内部的年际变动。本章据此提出面板感知融合网络（Panel-Aware Fusion Network，PAF-Net）。第4.1节说明从时间融合变换器（Temporal Fusion Transformer，TFT）取用了哪几类组件、又为县级面板补充了哪些设计；第4.2—4.8节定义模型的计算流程；第4.9—4.11节给出预测目标、训练协议与模型规模；第4.12节说明内部权重的解释边界，第4.13节为本章小结。
 
 ## 4.1 PAF-Net的组件来源与封装
 
-县级单产预测对模型提出四项要求：静态信息要在多个环节调节动态输入；要在高度相关的气象变量中自适应地选择；要在生长季内按日刻画时间依赖；参数规模要与3705个县年标签相称。TFT[30]为这四项要求各提供了一个成熟而低参数的构件。PAF-Net取用这四类组件（第4.1.1节），再针对县级面板补上三处TFT没有的设计（第4.1.2节）。
+县级单产预测对模型提出四项要求：静态信息要在多个环节调节动态输入；要在高度相关的气象变量中自适应地选择；要在生长季内按日刻画时间依赖；参数规模要与有限的年度标签相称。TFT[30]为这四项要求各提供了一个成熟而低参数的构件。PAF-Net取用这四类组件（第4.1.1节），再针对县级面板补上三处TFT没有的设计（第4.1.2节）。
 
 时间轴取日粒度，由应用场景决定。期权与套保决策发生在生长季内，决策者需要在月末用截至该时点的气象与遥感信息更新单产判断；若模型先把日气象平均成月步，生长季内的时间信息会被压缩成六个月末值，无法在每个日截点给出预测。因此PAF-Net把168个气象日直接作为序列步长，LSTM与因果时间注意力都在日粒度上计算，第5.5节在4—9月各月末截断输入，检验模型的提前预测能力。
 
@@ -593,7 +593,7 @@ $$
 
 默认配置中 $H=512$，$W_v\in\mathbb R^{H\times10}$。对无效影像设置 $r_{cymg}=0$。
 
-这一设计有两点考虑。其一，10个指数由RGB影像逐像素计算，每个通道都有明确的农学含义，线性映射只有 $10H+H$ 个参数，可以在3705个有标签县年上稳定估计。其二，本文直接预测对数单产水平，植被指数的县际差异因此是信号而不是需要移除的干扰：不同县的作物类型、物候起始与地表背景不同，这些稳定差异与土壤、坐标一起帮助模型确定县的产量水平，而年内变化与年际差异提供动态信息。遥感特征的实际作用由第5.4节的输入消融检验，第6.3节把特征改进列为后续方向。
+这一设计有两点考虑。其一，10个指数由RGB影像逐像素计算，每个通道都有明确的农学含义，线性映射只有 $10H+H$ 个参数，可以在数千个县年标签上稳定估计。其二，本文直接预测对数单产水平，植被指数的县际差异因此是信号而不是需要移除的干扰：不同县的作物类型、物候起始与地表背景不同，这些稳定差异与土壤、坐标一起帮助模型确定县的产量水平，而年内变化与年际差异提供动态信息。遥感特征的实际作用由第5.4节的输入消融检验，第6.3节把特征改进列为后续方向。
 
 逐日天气与月初遥感通过月份级可用性进行前向对齐。设第 $d$ 个天气日期为 $t_d$，月度遥感日期为 $\tau_m$，$R_{cym}=\max_gR_{cymg}$ 表示县内该月份是否至少存在一个有效网格影像，则
 

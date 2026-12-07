@@ -43,14 +43,14 @@ tf = textbox(s, 1.05, 1.42, 9.0, 0.3)
 para(tf, "硕 士 学 位 论 文 答 辩", size=11.5, color=PALE, bold=True, first=True)
 
 tf = textbox(s, 1.05, 1.92, 10.9, 2.1)
-para(tf, "面向小样本县级面板的面板感知融合网络", size=33, color=WHITE,
+para(tf, "面向小样本县级面板的", size=33, color=WHITE,
      bold=True, first=True, line=1.22)
-para(tf, "及美国玉米产区单产预测研究", size=33, color=WHITE, bold=True, line=1.22)
+para(tf, "PAF-Net 单产预测模型研究", size=33, color=WHITE, bold=True, line=1.22)
 
 band(s, 1.05, 4.18, 1.5, 0.05, BLUE)
 
 tf = textbox(s, 1.05, 4.42, 10.4, 0.8)
-para(tf, "取用时间融合变换器的四类构件 · 补充三处面板专用设计 · 统一的评价协议",
+para(tf, "取用时间融合变换器的四类构件 · 补充三处面板专用设计 · 四类证据检验模型",
      size=14.5, color=PALE, first=True, line=1.35)
 
 tf = textbox(s, 1.05, 5.62, 11.0, 0.36)
@@ -233,43 +233,25 @@ para(tf, "需要的是一种参数少、能显式利用面板结构、并且能�
 # ═══════════════════════════════════════════════════════ 09 创新点
 s = new(prs, "03 ｜ 本文工作", "主要创新：PAF-Net", 7)
 
-band(s, ML, 1.86, 7.35, 3.62, PAPER, rounded=True, adj=0.05)
-band(s, ML, 1.86, 7.35, 0.055, BLUE)
-tf = textbox(s, ML + 0.34, 2.04, 0.9, 0.55)
-para(tf, "01", size=24, color=BLUE, bold=True, first=True, line=1.0)
-tf = textbox(s, ML + 0.34, 2.62, 6.6, 0.24)
-para(tf, "模型", size=10.5, color=GRAY, bold=True, first=True)
-tf = textbox(s, ML + 0.34, 2.86, 6.6, 0.34)
-para(tf, "面向小样本县级面板的 PAF-Net", size=16, color=NAVY, bold=True,
+band(s, ML, 1.86, CW, 3.62, PAPER, rounded=True, adj=0.05)
+band(s, ML, 1.86, CW, 0.055, BLUE)
+tf = textbox(s, ML + 0.46, 2.10, CW - 0.9, 0.42)
+para(tf, "面向小样本县级面板的 PAF-Net", size=20, color=NAVY, bold=True,
      first=True, line=1.0)
-tf = textbox(s, ML + 0.34, 3.32, 6.62, 2.0)
+hairline(s, ML + 0.46, 2.66, 1.2, BLUE, h=0.03)
+tf = textbox(s, ML + 0.46, 2.92, CW - 0.9, 2.4)
 for j, p in enumerate([
         "静态土壤编码县级背景；动态输入按（网格，日）做变量选择，县内网格由注意力汇总",
         "直接预测对数单产水平，不把县历史均值当作偏移量——不需要测试县的历史标签",
         "遥感以低维可见光植被指数接入，不用高容量图像编码器",
         "3022 万参数，配小学习率、权重衰减与验证早停"]):
-    para(tf, p, size=11.5, color=INK, first=(j == 0), bullet="•", line=1.30,
-         space_before=0 if j == 0 else 16)
-
-x2 = ML + 7.35 + 0.35
-band(s, x2, 1.86, 4.07, 3.62, BLUE_TINT, rounded=True, adj=0.06)
-band(s, x2, 1.86, 4.07, 0.055, PALE)
-tf = textbox(s, x2 + 0.32, 2.04, 3.4, 0.24)
-para(tf, "评价方式", size=10.5, color=GRAY, bold=True, first=True)
-tf = textbox(s, x2 + 0.32, 2.34, 3.45, 0.34)
-para(tf, "四类证据检验模型", size=15, color=NAVY, bold=True, first=True, line=1.0)
-tf = textbox(s, x2 + 0.32, 2.88, 3.45, 2.4)
-for j, p in enumerate([
-        "同一目标、同一配方下比较四个深度模型",
-        "删除式输入消融：删掉支路后完整重训",
-        "县分组五折：评价陌生县",
-        "生长季内逐月末截断输入"]):
-    para(tf, p, size=11, color=INK, first=(j == 0), bullet="•", line=1.30,
-         space_before=0 if j == 0 else 20)
+    para(tf, p, size=14.5, color=INK, first=(j == 0), bullet="•", line=1.32,
+         space_before=0 if j == 0 else 22)
 
 note_box(s, ML, 5.72, CW, 0.82,
-         "同一组参数，回答三类问题：已见县的新年份、陌生县、以及生长季内的提前预测。",
-         size=12, fill=NAVY, bar=BLUE, color=WHITE)
+         "把面板结构写进网络：静态条件化、逐（网格，日）的变量选择与县内空间注意力，"
+         "而不是先把网格平均成县序列。",
+         size=13, fill=NAVY, bar=BLUE, color=WHITE)
 
 # ═══════════════════════════════════════════════════════ 10 架构图
 s = new(prs, "03 ｜ 模型结构", "PAF-Net：从「网格—日」到「县—年」", 8)
@@ -645,7 +627,7 @@ NOTES = {
     6: "四处错配来自复现三个基线后的观察：县内网格被平均、静态信息只在末端拼接、"
        "融合结构参数量与样本量不匹配、评价口径不一致。由此需要一种参数少、显式利用面板结构的融合方式——"
        "下面直接看我们的模型。",
-    7: "只讲一项创新：PAF-Net 模型。右侧的评价方式只作为检验手段介绍，不要说成创新；"
+    7: "只讲一项创新：PAF-Net 模型。评价方式不在本页出现，第 12 页单独讲；"
        "「直接预测水平」是设计约束，也不是创新。",
     8: "按数据流讲一遍：四路输入各自编码；气象与遥感在「网格—日」粒度做变量选择；"
        "县内网格用空间注意力汇总成日状态；再进入 168 步单向 LSTM 与未来屏蔽注意力；"
