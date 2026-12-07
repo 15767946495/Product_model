@@ -260,7 +260,7 @@ for i, (n, kick, h, pts) in enumerate(cards):
              space_before=0 if j == 0 else 9)
 
 note_box(s, ML, 5.72, CW, 0.82,
-         "贡献不在提出新的注意力算子，而在为小样本面板重新组织现有构件，并给出与证据强度匹配的评价协议。",
+         "同一套模型与协议，回答三类问题：已见县的新年份、陌生县、以及生长季内的提前预测。",
          size=12, fill=NAVY, bar=BLUE, color=WHITE)
 
 # ═══════════════════════════════════════════════════════ 10 架构图
@@ -581,7 +581,7 @@ for i, (h, b) in enumerate(concl):
 
 band(s, ML, 6.26, CW, 0.66, NAVY, rounded=True, adj=0.14)
 tf = textbox(s, ML + 0.4, 6.26, CW - 0.8, 0.66, anchor=MSO_ANCHOR.MIDDLE)
-para(tf, "贡献不在提出新的注意力算子，而在为小样本面板重新组织现有构件，并给出与证据强度匹配的评价。",
+para(tf, "同一组参数同时给出县际水平与年际变化的预测，并在生长季内随信息增加而更新。",
      size=12.5, color=WHITE, first=True)
 
 # ═══════════════════════════════════════════════════════ 22 不足与展望
