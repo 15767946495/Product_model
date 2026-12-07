@@ -6,6 +6,7 @@
 向量”，LSTM 展开为若干时间步块。实线为前向计算，虚线为条件化与状态初始化。
 """
 
+import os
 from pathlib import Path
 
 import matplotlib
@@ -23,6 +24,16 @@ from matplotlib.patches import (
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "paper_figures"
+
+# PAF_PLAIN=1 输出答辩用版本：模块名换成不含专业术语的说法，
+# 写 fig4_1_architecture_plain.png，论文版 fig4_1_architecture.png 不变。
+PLAIN = os.environ.get("PAF_PLAIN") == "1"
+FIG_NAME = ("fig4_1_architecture_plain.png" if PLAIN
+            else "fig4_1_architecture.png")
+
+
+def lbl(tech, plain):
+    return plain if PLAIN else tech
 
 FONT = "/usr/share/fonts/google-noto-cjk/NotoSansCJK-Regular.ttc"
 font_manager.fontManager.addfont(FONT)
@@ -154,7 +165,8 @@ card(5.75, 6.35, 1.20, 0.52, "网格坐标与日序",
 card(0.25, 5.58, 0.95, 0.52, "静态编码器", "四路上下文",
      C_STATIC, title_size=6.6, body_size=5.6)
 card(1.55, 5.58, 1.75, 0.52, "气象特征",
-     "训练集标准化\n" r"逐变量嵌入（$12\to H$）", C_ENC)
+     lbl("训练集标准化", "按训练年份标准化") + "\n"
+     + r"逐变量嵌入（$12\to H$）", C_ENC)
 card(3.65, 5.58, 1.75, 0.52, "遥感特征",
      r"全局标准化，$10\to H$" "\n逐月嵌入", C_ENC)
 card(5.75, 5.58, 1.20, 0.52, "位置编码", "网格坐标 + 日序", C_ENC,
@@ -197,11 +209,12 @@ ax.text(4.98, 4.83, "逐日展开", ha="left", va="center",
 # 遥感的第二条路：与土壤一起条件化 VSN
 route([(5.90, 5.13), (6.15, 5.13), (6.15, 4.20), (5.75, 4.20)],
       dashed=True, color=C_PANEL[1], lw=0.8)
-ax.text(6.20, 4.55, "RS 条件", ha="left", va="center",
+ax.text(6.20, 4.55, lbl("RS 条件", "绿度参考"), ha="left", va="center",
         fontsize=5.0, color=MUTED, zorder=5)
 
 # ------------------------------------------------------ 逐日 VSN
-ax.text(0.55, 4.90, "逐日网格—日变量选择（VSN）", ha="left", va="top",
+ax.text(0.55, 4.90, lbl("逐日网格—日变量选择（VSN）", "逐网格、逐日给气象变量加权"),
+        ha="left", va="top",
         fontsize=6.8, fontweight="bold", color=INK, zorder=5)
 panel(0.55, 3.70, 6.20, 1.05, C_PANEL_BG)
 
@@ -233,9 +246,11 @@ ax.text(3.48, 3.62, r"$\mathbf{x}_{cygd}$（逐日）", ha="left", va="center",
 
 # ---------------------------------------------------- 空间注意力（展开）
 panel(0.55, 2.55, 6.45, 1.00, C_PANEL_BG)
-ax.text(0.70, 3.47, "逐日县内空间注意力", ha="left", va="top",
-        fontsize=7.4, fontweight="bold", color=INK, zorder=5)
-ax.text(0.70, 3.33, "CLS 查询 + 加权聚合", ha="left", va="top",
+ax.text(0.70, 3.47, lbl("逐日县内空间注意力", "逐日把县内网格汇成一个县—日状态"),
+        ha="left", va="top",
+        fontsize=7.4 if not PLAIN else 6.8, fontweight="bold", color=INK, zorder=5)
+ax.text(0.70, 3.33, lbl("CLS 查询 + 加权聚合", "各网格按重要性加权求和"),
+        ha="left", va="top",
         fontsize=5.6, color=MUTED, zorder=5)
 
 cube_xs = [0.90, 1.40, 1.90, 2.40, 2.90]
@@ -276,7 +291,8 @@ ax.text(4.34, 2.40, r"逐日 $d=1,\ldots,168$", ha="right", va="center",
 
 # --------------------------------------------------------- LSTM（展开）
 panel(0.55, 1.15, 3.75, 1.00, C_TEMP_BG)
-ax.text(0.70, 2.08, "单向 LSTM（168 日步）", ha="left", va="top",
+ax.text(0.70, 2.08, lbl("单向 LSTM（168 日步）", "沿 168 天依次读取"),
+        ha="left", va="top",
         fontsize=7.0, fontweight="bold", color=INK, zorder=5)
 
 ax.plot([0.85, 4.395], [1.92, 1.92], color=ARROW, lw=0.8, zorder=3)
@@ -301,9 +317,10 @@ ax.text(0.60, 1.62, r"$h_0,c_0$", ha="left", va="bottom",
 
 # ------------------------------------------------------ 时间注意力
 panel(4.60, 1.15, 2.45, 1.00, C_TEMP_BG)
-ax.text(4.72, 2.08, "未来屏蔽注意力", ha="left", va="top",
+ax.text(4.72, 2.08, lbl("未来屏蔽注意力", "回看关键时段"), ha="left", va="top",
         fontsize=7.0, fontweight="bold", color=INK, zorder=5)
-card(4.85, 1.35, 1.15, 0.50, "多头注意力", "因果掩码",
+card(4.85, 1.35, 1.15, 0.50, lbl("多头注意力", "时段权重"),
+     lbl("因果掩码", "只看当前及以前"),
      C_TEMP, title_size=6.4, body_size=5.4, depth=0.10, layers=3)
 
 # 因果掩码小图标
@@ -322,7 +339,7 @@ ax.text(5.48, 1.10, r"$\hat z_{cyd}$", ha="left", va="bottom",
         fontsize=5.0, color=MUTED, zorder=5)
 
 # ------------------------------------------------------------ 预测输出
-card(4.85, 0.25, 1.10, 0.70, "预测头（GRN）",
+card(4.85, 0.25, 1.10, 0.70, lbl("预测头（GRN）", "预测头"),
      r"逐日输出 $\hat z_{cyd}$", C_TEMP,
      title_size=6.6, body_size=5.4, depth=0.12, layers=3)
 card(6.15, 0.25, 1.00, 0.70, "输出",
@@ -349,7 +366,6 @@ ax.text(0.60, 0.60,
         fontsize=5.6, color=MUTED, ha="left", va="center", linespacing=1.45)
 
 OUT.mkdir(exist_ok=True)
-fig.savefig(OUT / "fig4_1_architecture.png", dpi=300,
-            bbox_inches="tight", pad_inches=0.04)
+fig.savefig(OUT / FIG_NAME, dpi=300, bbox_inches="tight", pad_inches=0.04)
 plt.close(fig)
-print(OUT / "fig4_1_architecture.png")
+print(OUT / FIG_NAME)
