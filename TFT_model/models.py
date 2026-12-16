@@ -295,7 +295,7 @@ class VariableSelectionNetwork(nn.Module):
 
 
 class CausalScaledDotProductAttention(nn.Module):
-    """多头因果缩放点积注意力：Q/K 多头；共享 V 经 W_v 映射到 head_dim，与 (B,T,T) 平均权重相乘得 head_dim 上下文，W_o 再映回 hidden_size。"""
+    """标准多头因果缩放点积注意力：每个头独立 Q/K/V，拼接各头上下文后经 W_o 输出。"""
 
     def __init__(
         self,
@@ -315,8 +315,8 @@ class CausalScaledDotProductAttention(nn.Module):
         self.mask_bias = mask_bias
         self.W_q = nn.Linear(self.hidden_size, self.hidden_size)
         self.W_k = nn.Linear(self.hidden_size, self.hidden_size)
-        self.W_v = nn.Linear(self.hidden_size, self.head_dim)
-        self.W_o = nn.Linear(self.head_dim, self.hidden_size)
+        self.W_v = nn.Linear(self.hidden_size, self.hidden_size)
+        self.W_o = nn.Linear(self.hidden_size, self.hidden_size)
         self.dropout = nn.Dropout(dropout)
         self.softmax = nn.Softmax(dim=-1)
         self._init_weights()
@@ -346,9 +346,9 @@ class CausalScaledDotProductAttention(nn.Module):
         block_boundaries: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         B, T, _ = x.shape
-        v = self.W_v(x)
         q = self._split_heads(self.W_q(x))
         k = self._split_heads(self.W_k(x))
+        v = self._split_heads(self.W_v(x))
 
         attn_scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(
             float(self.head_dim)
@@ -392,12 +392,14 @@ class CausalScaledDotProductAttention(nn.Module):
             attn_weights = self.softmax(attn_scores)
 
         attn_weights = self.dropout(attn_weights)
-        # (B,H,T,T) 在头维上平均 -> (B,T,T)，再与共享 v 相乘
-        attn_avg = attn_weights.mean(dim=1)
-        ctx = torch.matmul(attn_avg, v)  # (B, T, head_dim)
+        # 标准多头因果注意力：每个头各自对 value 加权，再拼接所有头。
+        ctx = torch.matmul(attn_weights, v)  # (B, H, T, head_dim)
+        ctx = ctx.transpose(1, 2).contiguous().view(B, T, self.hidden_size)
         out = self.W_o(ctx)
         if pad_mask is not None:
             out = out * pad_mask.to(device=out.device, dtype=out.dtype).unsqueeze(-1)
+        # 返回头维平均的注意力矩阵仅供诊断/可视化，不参与输出计算。
+        attn_avg = attn_weights.mean(dim=1)
         return out, attn_avg
 
 
